@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Évaluation Officielle : Sécurité, Sûreté, Incendie & SST</title>
+    <style>
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #3b82f6;
+            --background-color: #f3f4f6;
+            --text-color: #1f2937;
+            --card-background: #ffffff;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-background);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            box-sizing: border-box;
+        }
+
+        h1, h2 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .progress-bar {
+            background-color: var(--border-color);
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background-color: var(--secondary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .question-number {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            padding: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .option-item:hover {
+            background-color: #f9fafb;
+        }
+
+        .option-item input {
+            margin-right: 12px;
+            transform: scale(1.2);
+        }
+
+        .result-summary {
+            font-size: 16px;
+            line-height: 1.6;
+            background-color: #f8fafc;
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 4px solid var(--primary-color);
+            margin-bottom: 20px;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="screen-login">
+        <h1>Évaluation Professionnelle</h1>
+        <h2>Sécurité, Sûreté, Incendie & SST</h2>
+        <p style="text-align: center; color: #4b5563; margin-bottom: 25px;">Veuillez renseigner vos informations pour débuter l'épreuve.</p>
+        
+        <div class="form-group">
+            <label for="input-nom">Nom :</label>
+            <input type="text" id="input-nom" placeholder="Ex: DUPONT" required>
+        </div>
+        <div class="form-group">
+            <label for="input-prenom">Prénom :</label>
+            <input type="text" id="input-prenom" placeholder="Ex: Jean" required>
+        </div>
+        <div class="form-group">
+            <label for="input-classe">Classe :</label>
+            <input type="text" id="input-classe" placeholder="Ex: Tle BP MS" required>
+        </div>
+        
+        <button id="btn-start" onclick="startQuiz()">Commencer l'évaluation</button>
+    </div>
+
+    <div id="screen-quiz" class="hidden">
+        <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div id="question-count" class="question-number"></div>
+        <div id="question-text" class="question-text"></div>
+        <div id="options-container" class="options-list"></div>
+        <button id="btn-next" onclick="submitAnswer()" disabled>Valider la réponse</button>
+    </div>
+
+    <div id="screen-results" class="hidden">
+        <h1>Fin de l'évaluation</h1>
+        <p>Merci, vos réponses ont été enregistrées avec succès.</p>
+        <div id="result-text" class="result-summary"></div>
+        <button id="btn-email" onclick="triggerEmailSend()">Transmettre le bilan à l'enseignant</button>
+    </div>
+</div>
+
+<script>
+    let studentData = { nom: '', prenom: '', classe: '' };
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let studentAnswers = [];
+    let currentShuffledOptions = [];
+
+    const quizQuestions = [
+        { q: "Quel article du Code pénal définit les conditions de la légitime défense en droit français ?", o: ["Article 121-3", "Article 122-5", "Article 73", "Article 223-6"], c: 1 },
+        { q: "Quelle est la fonction principale de la « main courante » pour un agent de sécurité ?", o: ["Servir d'arme de défense passive", "Consigner chronologiquement les événements, événements majeurs et anomalies durant le service", "Remplacer le contrat de travail de l'agent", "Permettre de verbaliser directement les contrevenants"], c: 1 },
+        { q: "Lors du déclenchement d'une alarme incendie non confirmée au poste de contrôle, quelle action l'agent de sécurité doit-il mener immédiatement ?", o: ["Appeler immédiatement les sapeurs-pompiers", "Ordonner l'évacuation générale du bâtiment", "Procéder à une levée de doute sur les lieux du déclenchement", "Attendre qu'une deuxième alarme se déclenche"], c: 2 },
+        { q: "En vertu de l'article 73 du Code de procédure pénale, à quelle condition un agent de sécurité peut-il appréhender et retenir un individu ?", o: ["Pour n'importe quel comportement suspect ou incivilité", "Uniquement s'il s'agit d'un crime flagrant ou d'un délit flagrant puni d'une peine d'emprisonnement", "Si l'individu refuse de décliner son identité à l'entrée", "Seulement si l'agent possède une arme de catégorie D"], c: 1 },
+        { q: "Que signifie l'acronyme ERP dans la réglementation de sécurité incendie en France ?", o: ["Espace de Regroupement Principal", "Établissement Recevant du Public", "Enceinte Réservée au Personnel", "Établissement à Risques Particuliers"], c: 1 },
+        { q: "Une palpation de sécurité effectuée par un agent de sécurité privée exige obligatoirement :", o: ["L'utilisation de menottes en cas de refus", "Le consentement exprès de la personne et l'exécution par un agent du même sexe", "La présence systématique d'un huissier de justice", "Que la personne retire complètement ses vêtements"], c: 1 },
+        { q: "Quel est l'objectif premier d'une ronde de sécurité itinérante sur un site ?", o: ["Vérifier la ponctualité des employés du client", "Déceler les anomalies, prévenir les risques de sinistres et s'assurer de la fermeture des accès", "Remplacer l'ensemble des systèmes de détection automatique", "Nettoyer les zones de passage encombrées"], c: 1 },
+        { q: "À partir de quelle hauteur réglementaire du plancher bas du dernier niveau un bâtiment à usage d'habitation est-il classé Immeuble de Grande Hauteur (IGH) ?", o: ["28 mètres", "50 mètres", "18 mètres", "100 mètres"], c: 1 },
+        { q: "Face à un individu agressif verbalement à un poste d'accueil, quelle attitude l'agent doit-il adopter ?", o: ["Hausser le ton pour affirmer son autorité", "Garder son calme, pratiquer l'écoute active et désamorcer le conflit par une communication non violente", "Donner un coup de pression physique pour intimider la personne", "Ignorer totalement la personne en regardant ailleurs"], c: 1 },
+        { q: "Selon l'article L613-3 du Code de la sécurité intérieure, lors d'un rassemblement de plus de 300 spectateurs, à quelles opérations un agent de sécurité privée peut-il procéder pour l'accès à l'enceinte ?", o: ["À un contrôle d'identité d'office et à la vérification des titres de transport en commun", "À des palpations de sécurité, ainsi qu'à l'inspection visuelle et, avec le consentement de leur propriétaire, à la fouille des bagages à main", "À des fouilles corporelles intégrales à nu avec immobilisation physique forcée", "À la confiscation définitive et immédiate des objets interdits sans possibilité de recours"], c: 1 },
+        { q: "Dans le domaine de la sûreté, quelle est la définition d'un acte de malveillance ?", o: ["Une négligence technique involontaire", "Une action humaine volontaire menée dans l'intention de nuire, de détruire ou de voler", "Un phénomène météorologique extrême", "Une usure normale des équipements de détection"], c: 1 },
+        { q: "Lors d'une ronde, un agent de sécurité découvre une porte qui a été forcée et constate un vol de matériel avec des traces de pas bien visibles dans la pièce. Quelle action doit-il mener en priorité ?", o: ["Entrer immédiatement pour nettoyer la pièce, ranger le matériel restant et effacer les traces", "Mettre en place un périmètre de sécurité afin de réaliser un gel des lieux pour préserver les traces et indices", "Suivre immédiatement les traces de pas à l'extérieur du bâtiment pour tenter d'interpeller lui-même les auteurs", "Déplacer les indices restants pour les mettre en sécurité dans le bureau du chef de poste"], c: 1 },
+        { q: "Face à la découverte d'un colis suspect abandonné, quelle conduite l'agent de sûreté doit-il appliquer immédiatement ?", o: ["Déplacer le colis dans un bureau vide pour libérer le passage", "Ouvrir le colis pour vérifier la présence d'une carte d'identité", "Ne pas toucher au bagage, confiner/évacuer la zone, établir un périmètre de sécurité et alerter les forces de l'ordre", "Secouer l'objet pour écouter si un bruit d'horlogerie est perceptible"], c: 2 },
+        { q: "Lors d'un contrôle d'accès, un visiteur refuse catégoriquement l'inspection visuelle obligatoire de son sac. Que doit faire l'agent ?", o: ["L'arracher des mains pour l'ouvrir de force", "Lui interdire l'accès au site et rendre compte immédiatement à sa hiérarchie", "L'immobiliser au sol en attendant la police", "Le laisser entrer mais le suivre discrètement"], c: 1 },
+        { q: "En droit français, quelle distinction fondamentale est établie entre la « vidéosurveillance » et la « vidéoprotection » concernant la nature des lieux ?", o: ["La vidéosurveillance s'applique uniquement aux espaces étatiques et militaires.", "La vidéosurveillance concerne les lieux non ouverts au public (lieux privés ou professionnels), tandis que la vidéoprotection s'applique à la voie publique et aux lieux ouverts au public.", "La vidéoprotection est réservée aux domiciles personnels tandis que la vidéosurveillance surveille les usines.", "Il n'existe aucune distinction légale ou de lieu, ce sont de parfaits synonymes marketing."], c: 1 },
+        { q: "Qu'est-ce que le plan VIGIPIRATE en France ?", o: ["Un dispositif de lutte contre le piratage sur Internet", "Un plan d'action maritime contre les passeurs de clandestins", "Un outil interministériel de menace permanente de vigilance, de prévention et de protection face au terrorisme", "Une convention collective des agents de sûreté aéroportuaire"], c: 2 },
+        { q: "Une alarme anti-intrusion se déclenche la nuit. À l'écran, l'agent constate la présence d'individus cagoulés et armés. Quelle action privilégier ?", o: ["Sortir à leur rencontre pour engager le combat", "Se mettre en sécurité dans un local protégé et appeler immédiatement le 17 ou le 112", "Couper la vidéosurveillance pour ne pas voir la suite", "Envoyer un e-mail au client pour l'informer du problème"], c: 1 },
+        { q: "Que doit faire un agent de sûreté s'il découvre un badge d'accès actif égaré dans les couloirs du site ?", o: ["Le mettre dans sa poche pour l'utiliser personnellement", "Le déposer au service de gestion des badges pour désactivation ou restitution sécurisée", "Le laisser sur place pour que son propriétaire le retrouve", "Le prêter au premier visiteur qui a oublié le sien"], c: 1 },
+        { q: "Quel organisme public assure la régulation, le contrôle et la délivrance des cartes professionnelles de sécurité privée en France ?", o: ["Le CNAPS (Conseil National des Activités Privées de Sécurité)", "La gendarmerie nationale directement", "L'inspection du travail", "La préfecture de police de Paris uniquement"], c: 0 },
+        { q: "Quels sont les trois réflexes fondamentaux dictés par la campagne nationale de sécurité face à une attaque terroriste ?", o: ["Filmer, Partager, Commenter", "S'échapper, Se cacher, Alerter", "Négocier, Discuter, Pacifier", "Attaquer, Désarmer, Immobiliser"], c: 1 },
+        { q: "Dans quel ordre chronologique s'articulent les quatre actions fondamentales d'un Sauveteur Secouriste du Travail (SST) ?", o: ["Secourir, Alerter, Examiner, Protéger", "Protéger, Examiner, Faire alerter ou alerter, Secourir", "Examiner, Protéger, Secourir, Alerter", "Alerter, Secourir, Protéger, Examiner"], c: 1 },
+        { q: "Quelle est l'action prioritaire d'un SST face à une victime consciente présentant un saignement abondant et visible ?", o: ["Lui donner un verre d'eau sucrée", "Pratiquer immédiatement une compression directe manuelle continue sur la plaie", "Installer la victime en position assise sans toucher la plaie", "Rechercher une boîte de pansements légers"], c: 1 },
+        { q: "Comment le SST doit-il vérifier l'état de conscience d'une personne au sol ?", o: ["En lui donnant de légères claques sur le visage", "En lui posant une question simple et en lui demandant d'exécuter un ordre simple comme serrer les mains", "En mesurant son pouls au poignet pendant deux minutes", "En observant uniquement si ses yeux bougent sous les paupières"], c: 1 },
+        { q: "Une victime est inconsciente sur le dos mais sa poitrine se soulève régulièrement (elle respire). Quelle action effectuer ?", o: ["La laisser sur le dos et entamer un massage cardiaque", "La basculer prudemment en Position Latérale de Sécurité (PLS)", "Lui surélever les jambes à la verticale", "L'asseoir sur une chaise en l'adossant"], c: 1 },
+        { q: "Une victime fait une fausse route, ne peut plus du tout parler ni tousser (obstruction totale des voies aériennes). Quel est le premier geste ?", o: ["Lui faire boire de l'huile pour faire glisser l'aliment", "Lui donner de 1 à 5 claques vigoureuses dans le dos entre les deux omoplates", "Pratiquer directement des compressions abdominales (Heimlich)", "L'allonger immédiatement par terre"], c: 1 },
+        { q: "En cas d'arrêt cardiaque sur une victime adulte, quel est le rythme de la réanimation cardio-pulmonaire (RCP) à respecter ?", o: ["15 compressions pour 2 insufflations", "30 compressions thoraciques suivies de 2 insufflations (bouche-à-bouche)", "5 compressions pour 1 insufflation", "Des compressions continues sans jamais s'arrêter pour souffler"], c: 1 },
+        { q: "Dès qu'un Défibrillateur Automatique Externe (DAE) est acheminé auprès d'une victime en arrêt cardiaque, que doit faire le SST ?", o: ["Attendre l'arrivée des secours médicaux pour ouvrir la sacoche", "Ouvrir et allumer immédiatement l'appareil, puis suivre pas à pas les consignes vocales", "Coller les électrodes directement par-dessus les vêtements de la victime", "Faire une injection d'adrénaline en parallèle"], c: 1 },
+        { q: "Quel est le premier réflexe à avoir face à une brûlure thermique simple et récente (peau rouge sans cloque) ?", o: ["Étaler une couche de crème grasse ou de beurre", "Refroidir immédiatement la zone en laissant couler de l'eau tempérée pendant plusieurs minutes", "Appliquer un glaçon directement sur la peau", "Mettre un pansement compressif serré"], c: 1 },
+        { q: "En cas d'accident grave dans l'entreprise, quel numéro d'urgence standard permet de joindre gratuitement les secours depuis un mobile partout en Europe ?", o: ["Le 112", "Le 114", "Le 17", "Le 3624"], c: 0 },
+        { q: "Quelle affirmation définit le mieux le rôle d'un SST vis-à-vis des secours extérieurs (SAMU, Pompiers) ?", o: ["Il se substitue aux médecins et valide la reprise du travail", "Il est le premier maillon de la chaîne des secours, réalise les gestes immédiats et transmet un bilan précis", "Son rôle se borne à attendre à l'entrée de l'usine sans toucher à la victime", "Il doit transporter lui-même la victime à l'hôpital dans sa voiture personnelle"], c: 1 },
+        { q: "Quels sont les trois éléments indispensables dont la combinaison simultanée constitue le « triangle du feu » ?", o: ["Fumée, Flamme, Chaleur", "Combustible, Comburant, Énergie d'activation", "Azote, Carbone, Hydrogène", "Eau, CO2, Poudre d'extinction"], c: 1 },
+        { q: "Dans le triangle du feu, qu'est-ce qui représente concrètement « l'énergie d'activation » ?", o: ["Le dioxygène contenu dans l'air ambiant", "Un arc électrique, une flamme nue, un frottement mécanique ou une température élevée", "Le bois, le carton ou l'essence qui s'enflamment", "Les résidus de cendres après combustion"], c: 1 },
+        { q: "Un incendie impliquant des solvants, de l'essence ou des plastiques liquéfiables appartient à quelle classe de feux ?", o: ["Classe B", "Classe A", "Classe C", "Classe F"], c: 0 },
+        { q: "Quel type de sinistre caractérise précisément un feu classé en catégorie C ?", o: ["Un feu de métaux comme le magnésium ou le sodium", "Un feu de gaz combustibles (gaz naturel, butane, propane, acétylène)", "Un feu d'origine électrique sur un transformateur", "Un feu de papier de bureau ou de cartons d'emballage"], c: 1 },
+        { q: "Sur quel principe physique repose le mode d'extinction par « étouffement » d'un incendie ?", o: ["Abaisser la température du combustible sous son point d'éclair", "Séparer ou évacuer le combustible restant pour priver le feu de matière", "Diminuer ou couper totalement l'apport en comburant (oxygène) dans la zone de combustion", "Inverser le sens de rotation des flammes par soufflage mécanique"], c: 2 },
+        { q: "Quel est le principal mode d'action physique de l'eau pulvérisée (sans additif) projetée sur un feu de structures en bois ?", o: ["L'étouffement par dépôt d'une pellicule de vernis imperméable", "Le refroidissement par absorption des calories lors de la vaporisation de l'eau", "L'inhibition chimique des radicaux libres de la flamme", "Le soufflage mécanique de la flamme par la pression cinétique"], c: 1 },
+        { q: "La transmission de la chaleur au travers de la masse d'un matériau conducteur (par exemple, une poutre métallique traversant un mur) s'appelle :", o: ["La convection", "Le rayonnement", "La conduction", "La projection de particules"], c: 2 },
+        { q: "Dans les bâtiments à plusieurs niveaux, la montée des fumées et des gaz chauds via la cage d'escalier illustre quel mode de propagation ?", o: ["La conduction moléculaire", "La convection", "Le rayonnement infrarouge passif", "La sublimation inverse"], c: 1 },
+        { q: "Quel est l'objectif réglementaire majeur du « compartimentage » dans un Établissement Recevant du Public (ERP) ?", o: ["Faciliter le nettoyage quotidien des locaux par zone", "Contenir le feu et les fumées toxiques dans un volume limité pendant un temps donné pour permettre l'évacuation des personnes", "Améliorer l'acoustique et l'isolation thermique hivernale", "Empêcher mécaniquement l'accès aux intrus en fermant les couloirs"], c: 1 },
+        { q: "Lors d'un incendie, quelle est la fonction prioritaire d'un système de « désenfumage » mécanique ou naturel ?", o: ["Souffler de l'air frais sur le foyer pour éteindre les flammes", "Évacuer les fumées chaudes et toxiques afin de maintenir les voies d'évacuation praticables et faciliter l'intervention des secours", "Refroidir les circuits électriques sensibles du PC Sécurité", "Remplacer intégralement l'utilisation des extincteurs portatifs"], c: 1 }
+    ];
+
+    function startQuiz() {
+        const nom = document.getElementById('input-nom').value.trim().toUpperCase();
+        const prenom = document.getElementById('input-prenom').value.trim();
+        const classe = document.getElementById('input-classe').value.trim();
+
+        if (nom === "" || prenom === "" || classe === "") {
+            alert("Tous les champs (Nom, Prénom, Classe) sont strictement obligatoires.");
+            return;
+        }
+
+        studentData = { nom, prenom, classe };
+        document.getElementById('screen-login').classList.add('hidden');
+        document.getElementById('screen-quiz').classList.remove('hidden');
+        
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const currentQuestion = quizQuestions[currentQuestionIndex];
+        
+        const progressPercent = (currentQuestionIndex / quizQuestions.length) * 100;
+        document.getElementById('progress-fill').style.width = progressPercent + '%';
+        document.getElementById('question-count').innerText = `Question ${currentQuestionIndex + 1} sur ${quizQuestions.length}`;
+        document.getElementById('question-text').innerText = currentQuestion.q;
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        // On construit le tableau des propositions avec leur métadonnée d'origine
+        currentShuffledOptions = currentQuestion.o.map((text, index) => ({
+            text: text,
+            isCorrect: (index === currentQuestion.c)
+        }));
+        
+        // Algorithme d'aléa (Fisher-Yates) pour mélanger les choix de réponses
+        for (let i = currentShuffledOptions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [currentShuffledOptions[i], currentShuffledOptions[j]] = [currentShuffledOptions[j], currentShuffledOptions[i]];
+        }
+        
+        currentShuffledOptions.forEach((option, index) => {
+            const label = document.createElement('label');
+            label.className = 'option-item';
+            
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'quiz-option';
+            radio.value = index;
+            radio.onclick = () => {
+                document.getElementById('btn-next').disabled = false;
+            };
+
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(option.text));
+            container.appendChild(label);
+        });
+
+        document.getElementById('btn-next').disabled = true;
+    }
+
+    function submitAnswer() {
+        const selectedOption = document.querySelector('input[name="quiz-option"]:checked');
+        if (!selectedOption) return;
+
+        const answerIndex = parseInt(selectedOption.value);
+        const currentQuestion = quizQuestions[currentQuestionIndex];
+        const chosenOption = currentShuffledOptions[answerIndex];
+
+        const isCorrect = chosenOption.isCorrect;
+        if (isCorrect) score++;
+
+        studentAnswers.push({
+            num: currentQuestionIndex + 1,
+            question: currentQuestion.q,
+            reponseEleve: chosenOption.text,
+            correct: isCorrect
+        });
+
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < quizQuestions.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('screen-quiz').classList.add('hidden');
+        document.getElementById('screen-results').classList.remove('hidden');
+
+        let summaryText = `ÉLÈVE : ${studentData.nom} ${studentData.prenom}\nCLASSE : ${studentData.classe}\nNOTE : ${score} / ${quizQuestions.length}\n\nDétails des erreurs éventuelles :\n`;
+        
+        studentAnswers.forEach(ans => {
+            if (!ans.correct) {
+                summaryText += `- Q${ans.num} : Incorrecte (Choix : ${ans.reponseEleve})\n`;
+            }
+        });
+
+        document.getElementById('result-text').innerText = summaryText;
+        triggerEmailSend();
+    }
+
+    function triggerEmailSend() {
+        const dest = "benoit.dol@monlycee.net";
+        const subject = `Copie Evaluation Securite - ${studentData.nom} ${studentData.prenom} - ${studentData.classe}`;
+        
+        let body = `BILAN D'ÉVALUATION DE SÉCURITÉ\n`;
+        body += `====================================\n`;
+        body += `Nom : ${studentData.nom}\n`;
+        body += `Prénom : ${studentData.prenom}\n`;
+        body += `Classe : ${studentData.classe}\n`;
+        body += `Note Finale : ${score} / ${quizQuestions.length}\n`;
+        body += `====================================\n\n`;
+        body += `DÉTAIL COMPLET DES RÉPONSES :\n`;
+        
+        studentAnswers.forEach(ans => {
+            body += `Q${ans.num} - ${ans.question}\n`;
+            body += `Réponse validée : ${ans.reponseEleve} [${ans.correct ? "CORRECT" : "INCORRECT"}]\n\n`;
+        });
+
+        const mailtoUrl = `mailto:${dest}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.location.href = mailtoUrl;
+    }
+</script>
+
+</body>
+</html>
